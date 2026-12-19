@@ -7,7 +7,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local ProfileSchema = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ProfileSchema"))
-local ProfileSnapshot = require(ServerScriptService:WaitForChild("Services"):WaitForChild("ProfileSnapshot"))
+local services = ServerScriptService:WaitForChild("Services")
+local ProfileSnapshot = require(services:WaitForChild("ProfileSnapshot"))
+local SessionLease = require(services:WaitForChild("SessionLease"))
 
 local passed = 0
 local failed = 0
@@ -29,6 +31,34 @@ local function expectRejected(name, value)
 		return snapshot == nil and err ~= nil
 	end)
 end
+
+
+check("unexpired session lease blocks acquisition", function()
+	local lease = SessionLease.Create("server-a", "job-a", "session-a", 100, 180)
+	return SessionLease.CanAcquire(lease, 200) == false
+end)
+
+check("expired session lease can be acquired", function()
+	local lease = SessionLease.Create("server-a", "job-a", "session-a", 100, 180)
+	return SessionLease.CanAcquire(lease, 280) == true
+end)
+
+check("malformed session lease fails closed", function()
+	return SessionLease.CanAcquire({ token = "server-a" }, 100) == false
+end)
+
+check("only matching unexpired token owns lease", function()
+	local lease = SessionLease.Create("server-a", "job-a", "session-a", 100, 180)
+	return SessionLease.IsOwned(lease, "server-a", 200)
+		and not SessionLease.IsOwned(lease, "server-b", 200)
+		and not SessionLease.IsOwned(lease, "server-a", 280)
+end)
+
+check("lease renewal extends expiry without mutating original", function()
+	local lease = SessionLease.Create("server-a", "job-a", "session-a", 100, 180)
+	local renewed = SessionLease.Renew(lease, "server-a", 120, 180)
+	return renewed ~= nil and renewed.leaseExpiresAt == 300 and lease.leaseExpiresAt == 280
+end)
 
 check("default profile passes schema validation", function()
 	local valid = ProfileSchema.Validate(ProfileSchema.CreateDefault())

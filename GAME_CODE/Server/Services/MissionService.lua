@@ -45,10 +45,12 @@ end
 
 request.OnServerInvoke = function(player, action, missionId)
  local now = os.clock()
- if lastRequest[player] and now-lastRequest[player] < REQUEST_COOLDOWN then
-  return {ok=false,error="Please wait before using the contract network again."}
+ if action ~= "Get" then
+  if lastRequest[player] and now-lastRequest[player] < REQUEST_COOLDOWN then
+   return {ok=false,error="Please wait before changing your contracts again."}
+  end
+  lastRequest[player] = now
  end
- lastRequest[player] = now
  if not hasCharacter(player) then return {ok=false,error="Create your character before accepting contracts."} end
  if action == "Get" then return boardFor(player) end
  if typeof(missionId) ~= "string" or not byId[missionId] then return {ok=false,error="That contract is not available."} end

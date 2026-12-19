@@ -3,6 +3,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CharacterPreview = require(script.Parent:WaitForChild("CharacterPreview"))
 
 local player = Players.LocalPlayer
 local request = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CharacterCreatorRequest")
@@ -163,9 +164,15 @@ colorGrid.CellSize = UDim2.new(1/6, -8, 1, 0)
 colorGrid.CellPadding = UDim2.fromOffset(8, 0)
 colorGrid.Parent = colorFrame
 
+local preview = CharacterPreview.Create(content, UDim2.fromOffset(0, 590), UDim2.fromOffset(170, 205))
+
 local function refreshSelection(buttonMap, selectedId)
 	for id, item in pairs(buttonMap) do
-		item.BackgroundColor3 = id == selectedId and Color3.fromRGB(43, 111, 145) or Color3.fromRGB(32, 49, 69)
+		if buttonMap == colorButtons and id ~= selectedId then
+			item.BackgroundColor3 = COLORS[id] or Color3.fromRGB(90, 90, 90)
+		else
+			item.BackgroundColor3 = id == selectedId and Color3.fromRGB(43, 111, 145) or Color3.fromRGB(32, 49, 69)
+		end
 	end
 end
 
@@ -236,6 +243,7 @@ for _, bodyId in ipairs(data.appearanceOptions.bodyStyles) do
 	item.MouseButton1Click:Connect(function()
 		selectedBody = bodyId
 		refreshSelection(bodyButtons, selectedBody)
+		preview:SetAppearance(selectedBody, selectedColor)
 	end)
 end
 for _, colorId in ipairs(data.appearanceOptions.colorPresets) do
@@ -245,6 +253,7 @@ for _, colorId in ipairs(data.appearanceOptions.colorPresets) do
 	item.MouseButton1Click:Connect(function()
 		selectedColor = colorId
 		refreshSelection(colorButtons, selectedColor)
+		preview:SetAppearance(selectedBody, selectedColor)
 	end)
 end
 refreshSelection(bodyButtons, selectedBody)

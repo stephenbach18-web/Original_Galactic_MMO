@@ -15,7 +15,7 @@ Use Rojo to sync this repository into the separate **Original Galactic MMO – D
    - `ReplicatedStorage/Shared`
    - `ServerScriptService/Services`
    - `ServerScriptService/Bootstrap`
-7. Confirm that the three source files appear in the expected locations. Do not sync this project into the Star Wars experience.
+7. Confirm the mapped folders and scripts appear in the expected locations. Do not sync this project into the Star Wars experience.
 
 ## Important safety notes
 
@@ -28,5 +28,8 @@ Use Rojo to sync this repository into the separate **Original Galactic MMO – D
 ## Current source mapping
 
 - `GAME_CODE/Shared/ProfileSchema.lua` → `ReplicatedStorage/Shared/ProfileSchema`
+- `GAME_CODE/Shared/FactionCatalog.lua` → `ReplicatedStorage/Shared/FactionCatalog`
+- `GAME_CODE/Shared/CareerCatalog.lua` → `ReplicatedStorage/Shared/CareerCatalog`
 - `GAME_CODE/Server/Services/PlayerDataService.lua` → `ServerScriptService/Services/PlayerDataService`
+- `GAME_CODE/Server/Services/CharacterProgressionService.lua` → `ServerScriptService/Services/CharacterProgressionService`
 - `GAME_CODE/Server/Bootstrap.server.lua` → `ServerScriptService/Bootstrap`

@@ -9,6 +9,7 @@
 ## Implemented in this branch
 
 - Added `GAME_CODE/Server/Services/ProfileSnapshot.lua` for bounded deep-copy snapshots.
+- Added `GAME_CODE/Server/Services/SessionLease.lua` for pure, testable lease ownership and expiry rules.
 - Reworked `PlayerDataService.lua` to use a versioned storage envelope and backward-compatible loading of legacy unwrapped profiles.
 - Added per-player lease acquisition, periodic renewal, token-checked saves, and final-save lease release.
 - Added fail-closed behavior for lock contention, corrupt profiles, invalid migrations, and ownership mismatch.

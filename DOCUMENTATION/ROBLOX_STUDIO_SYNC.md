@@ -15,6 +15,7 @@ Use Rojo to sync this repository into the separate **Original Galactic MMO – D
    - `ReplicatedStorage/Shared`
    - `ServerScriptService/Services`
    - `ServerScriptService/Bootstrap`
+   - `StarterPlayer/StarterPlayerScripts/CharacterCreator`
 7. Confirm the mapped folders and scripts appear in the expected locations. Do not sync this project into the Star Wars experience.
 
 ## Important safety notes
@@ -22,7 +23,7 @@ Use Rojo to sync this repository into the separate **Original Galactic MMO – D
 - The player data service uses the development-only DataStore name `OGMM_PlayerProfiles_DEV_v1`.
 - Keep Studio API access enabled only for this isolated development experience.
 - Do not test against a production experience or real player data.
-- The persistence code is a prototype, not production-ready MMO storage. Session locking, reconciliation/conflict handling, bounded data validation, and automated tests remain required before production.
+- The persistence code is a prototype, not production-ready MMO storage. The character creator currently saves a selected body-style and color preset; applying those presets to the live avatar rig is a separate implementation step. Session locking, reconciliation/conflict handling, bounded data validation, and automated tests remain required before production.
 - Do not publish or merge this branch to the production/default branch as a release.
 
 ## Current source mapping
@@ -32,4 +33,6 @@ Use Rojo to sync this repository into the separate **Original Galactic MMO – D
 - `GAME_CODE/Shared/CareerCatalog.lua` → `ReplicatedStorage/Shared/CareerCatalog`
 - `GAME_CODE/Server/Services/PlayerDataService.lua` → `ServerScriptService/Services/PlayerDataService`
 - `GAME_CODE/Server/Services/CharacterProgressionService.lua` → `ServerScriptService/Services/CharacterProgressionService`
+- `GAME_CODE/Server/Services/CharacterCreatorService.lua` → `ServerScriptService/Services/CharacterCreatorService`
 - `GAME_CODE/Server/Bootstrap.server.lua` → `ServerScriptService/Bootstrap`
+- `GAME_CODE/Client/CharacterCreator.client.lua` → `StarterPlayer/StarterPlayerScripts/CharacterCreator`

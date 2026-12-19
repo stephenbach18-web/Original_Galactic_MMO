@@ -9,6 +9,10 @@ local MAX_STRING_LENGTH = 4096
 local MAX_ENCODED_BYTES = 3_500_000
 
 local function copyValue(value, state, depth)
+	state.nodes += 1
+	if state.nodes > MAX_NODES then
+		return nil, "MAX_NODE_COUNT_EXCEEDED"
+	end
 	local valueType = typeof(value)
 	if valueType == "nil" or valueType == "boolean" then
 		return value
@@ -35,11 +39,6 @@ local function copyValue(value, state, depth)
 	end
 	if state.visiting[value] then
 		return nil, "CYCLIC_TABLE"
-	end
-
-	state.nodes += 1
-	if state.nodes > MAX_NODES then
-		return nil, "MAX_NODE_COUNT_EXCEEDED"
 	end
 
 	state.visiting[value] = true

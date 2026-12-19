@@ -174,6 +174,7 @@ function PlayerDataService.LoadProfile(player)
 
 	local ok, storedResult = retry("AcquireSession", function()
 		return store:UpdateAsync(key, function(current)
+			rejectionReason = nil
 			local storedProfile, existingSession = decodeStored(current)
 			if current ~= nil and not storedProfile then
 				rejectionReason = existingSession or "CORRUPT_STORED_PROFILE"
@@ -259,6 +260,7 @@ local function saveSnapshot(player, state, snapshot, releaseAfterSave)
 
 	local ok, storedResult = retry(releaseAfterSave and "FinalSaveAndRelease" or "SaveProfile", function()
 		return store:UpdateAsync(key, function(current)
+			rejectionReason = nil
 			local storedProfile, session = decodeStored(current)
 			if not storedProfile or not SessionLease.IsOwned(session, state.token, os.time()) then
 				rejectionReason = "SESSION_OWNERSHIP_MISMATCH"
@@ -359,6 +361,7 @@ local function renewLease(player, state)
 	local rejectionReason
 	local ok, result = retry("RenewLease", function()
 		return store:UpdateAsync(key, function(current)
+			rejectionReason = nil
 			local profile, session = decodeStored(current)
 			if not profile or not SessionLease.IsOwned(session, state.token, os.time()) then
 				rejectionReason = "SESSION_OWNERSHIP_MISMATCH"

@@ -145,6 +145,20 @@ function PlayerDataService.IsProfileActive(player)
 	return getState(player) ~= nil
 end
 
+-- Call after every trusted server-side profile mutation. Revision tracking ensures
+-- changes made while a DataStore save is yielding are picked up by a follow-up save.
+function PlayerDataService.MarkProfileDirty(player)
+	local state = getState(player)
+	if not state then
+		return false, "NO_ACTIVE_PROFILE"
+	end
+	state.revision += 1
+	if state.saving then
+		state.saveRequested = true
+	end
+	return true
+end
+
 function PlayerDataService.LoadProfile(player)
 	if shuttingDown or player.Parent ~= Players then
 		return false, "SERVER_SHUTTING_DOWN_OR_PLAYER_LEFT"
@@ -214,6 +228,8 @@ function PlayerDataService.LoadProfile(player)
 		saveRequested = false,
 		lastSaveOk = true,
 		lastSaveError = nil,
+		revision = 1,
+		persistedRevision = 0,
 		saveSignal = Instance.new("BindableEvent"),
 		releaseSignal = Instance.new("BindableEvent"),
 		releaseResult = nil,
@@ -285,7 +301,12 @@ function PlayerDataService.SaveProfile(player)
 		return false, "SAVE_QUEUED_FOR_NEXT_PASS"
 	end
 
+	if state.revision <= state.persistedRevision then
+		return true, "PROFILE_CLEAN"
+	end
+
 	state.saving = true
+	local snapshotRevision = state.revision
 	local snapshot, snapshotError = createSnapshot(state)
 	if not snapshot then
 		state.saving = false
@@ -303,6 +324,10 @@ function PlayerDataService.SaveProfile(player)
 	state.lastSaveError = saveError
 	if saved then
 		state.leaseExpiresAt = renewedExpiry
+		state.persistedRevision = snapshotRevision
+		if state.revision > snapshotRevision then
+			state.saveRequested = true
+		end
 		log("info", "profile_saved", player, "snapshot persisted")
 	else
 		log("error", "profile_save_failed", player, saveError)
@@ -445,7 +470,7 @@ task.spawn(function()
 	while not shuttingDown do
 		task.wait(AUTOSAVE_INTERVAL_SECONDS)
 		for player, state in pairs(states) do
-			if state.lifecycle == "Active" then
+			if state.lifecycle == "Active" and state.revision > state.persistedRevision then
 				task.spawn(function()
 					PlayerDataService.SaveProfile(player)
 				end)

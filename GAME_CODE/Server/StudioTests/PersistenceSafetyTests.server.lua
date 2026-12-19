@@ -87,4 +87,12 @@ check("unsupported future schema is rejected", function()
 	return migrated == nil
 end)
 
+
+check("malformed schema version is rejected", function()
+	local profile = ProfileSchema.CreateDefault()
+	profile.schemaVersion = "three"
+	local migrated = ProfileSchema.Migrate(profile)
+	return migrated == nil
+end)
+
 print(("[OGMM TEST SUMMARY] passed=%d failed=%d"):format(passed, failed))

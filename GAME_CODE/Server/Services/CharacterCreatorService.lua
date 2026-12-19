@@ -7,7 +7,9 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local TextService = game:GetService("TextService")
 
 local PlayerDataService = require(ServerScriptService:WaitForChild("Services"):WaitForChild("PlayerDataService"))
-local CharacterProgressionService = require(ServerScriptService:WaitForChild("Services"):WaitForChild("CharacterProgressionService"))
+local services = ServerScriptService:WaitForChild("Services")
+local CharacterProgressionService = require(services:WaitForChild("CharacterProgressionService"))
+local CharacterAppearanceService = require(services:WaitForChild("CharacterAppearanceService"))
 local Factions = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("FactionCatalog"))
 local Careers = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CareerCatalog"))
 
@@ -111,6 +113,10 @@ request.OnServerInvoke = function(player, action, payload)
 	)
 	if not completed then
 		return { ok = false, error = "Character creation failed: " .. tostring(reason) }
+	end
+
+	if player.Character then
+		CharacterAppearanceService.ApplyToCharacter(player, player.Character)
 	end
 
 	local saved, saveError = PlayerDataService.SaveProfile(player)

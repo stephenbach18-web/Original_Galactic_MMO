@@ -15,6 +15,7 @@
 - Added fail-closed behavior for lock contention, corrupt profiles, invalid migrations, and ownership mismatch.
 - Added bounded retries with exponential delay and jitter.
 - Added coordinated save/release state handling for overlapping save requests, PlayerRemoving, and BindToClose.
+- Added profile revision/dirty tracking. Character creation and XP grants mark the profile dirty; changes during a save trigger a follow-up save.
 - Added collection bounds and known faction/career checks to ProfileSchema.
 - Added a manual Studio safety test runner under ServerStorage and updated the persistence test plan.
 
@@ -45,6 +46,6 @@ Before public playtesting, independently review:
 
 ## Known limitation
 
-Server gameplay services currently mutate the trusted in-memory profile table directly. Snapshotting protects each DataStore write from nested-table aliasing, and final release takes a fresh snapshot after any active save completes. A future revisioned mutation API is recommended for stronger dirty-state tracking and auditability.
+Server gameplay services still mutate the trusted in-memory profile table directly. Every mutation must call `PlayerDataService.MarkProfileDirty(player)`; the current character/faction/career and XP operations do this. Future services must follow the same rule or their changes may not be autosaved promptly. Snapshotting protects each DataStore write from nested-table aliasing, and revision tracking queues a follow-up save when a mutation occurs during a save.
 
 Task 005 live avatar appearance work has not been imported into this branch. Do not assume the character appearance is currently applied to the live Roblox rig.

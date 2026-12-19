@@ -221,6 +221,9 @@ function PlayerDataService.LoadProfile(player)
 		saveRequested = false,
 		lastSaveOk = true,
 		lastSaveError = nil,
+		saveSignal = Instance.new("BindableEvent"),
+		releaseSignal = Instance.new("BindableEvent"),
+		releaseResult = nil,
 	}
 	states[player] = state
 	log("info", "profile_loaded", player, "lease acquired")
@@ -290,6 +293,7 @@ function PlayerDataService.SaveProfile(player)
 	local snapshot, snapshotError = createSnapshot(state)
 	if not snapshot then
 		state.saving = false
+		state.saveSignal:Fire()
 		state.lastSaveOk = false
 		state.lastSaveError = snapshotError
 		log("error", "snapshot_rejected", player, snapshotError)
@@ -298,6 +302,7 @@ function PlayerDataService.SaveProfile(player)
 
 	local saved, saveError, renewedExpiry = saveSnapshot(player, state, snapshot, false)
 	state.saving = false
+	state.saveSignal:Fire()
 	state.lastSaveOk = saved
 	state.lastSaveError = saveError
 	if saved then
@@ -368,17 +373,27 @@ function PlayerDataService.ReleaseProfile(player)
 	if not state then
 		return true
 	end
-	if state.lifecycle == "Releasing" or state.lifecycle == "Released" then
+	if state.lifecycle == "Releasing" then
+		state.releaseSignal.Event:Wait()
+		return state.releaseResult
+	end
+	if state.lifecycle == "Released" then
 		return true
 	end
 
 	state.lifecycle = "Releasing"
+	-- Wait for an already-running save before taking the final immutable snapshot.
+	while state.saving do
+		state.saveSignal.Event:Wait()
+	end
 	local snapshot, snapshotError = createSnapshot(state)
 	if not snapshot then
 		state.lifecycle = "Failed"
 		state.ownershipLost = true
+		state.releaseResult = false
 		log("error", "release_snapshot_rejected", player, snapshotError)
 		states[player] = nil
+		state.releaseSignal:Fire()
 		return false, snapshotError
 	end
 
@@ -388,14 +403,18 @@ function PlayerDataService.ReleaseProfile(player)
 		-- unlocking a profile whose final save may not have reached the store.
 		state.lifecycle = "Failed"
 		state.ownershipLost = true
+		state.releaseResult = false
 		log("error", "release_failed_lease_retained", player, releaseError)
 		states[player] = nil
+		state.releaseSignal:Fire()
 		return false, releaseError
 	end
 
 	state.lifecycle = "Released"
+	state.releaseResult = true
 	states[player] = nil
 	log("info", "profile_released", player, "final save complete; lease cleared")
+	state.releaseSignal:Fire()
 	return true
 end
 

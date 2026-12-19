@@ -1,0 +1,21 @@
+{
+  "name": "OriginalGalacticMMO",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Shared": {
+        "$path": "GAME_CODE/Shared"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "Services": {
+        "$path": "GAME_CODE/Server/Services"
+      },
+      "Bootstrap": {
+        "$path": "GAME_CODE/Server/Bootstrap.server.lua"
+      }
+    }
+  }
+}

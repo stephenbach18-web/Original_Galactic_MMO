@@ -2,15 +2,32 @@
 -- Shared profile defaults, migration, and structural validation.
 
 local ProfileSchema = {}
+local Factions = require(script.Parent:WaitForChild("FactionCatalog"))
+local Careers = require(script.Parent:WaitForChild("CareerCatalog"))
 ProfileSchema.CURRENT_VERSION = 3
 local MAX_LEVEL = 100
 local MAX_EXPERIENCE = 1000000000
 local MAX_CREDITS = 1000000000000
+local MAX_INVENTORY_ENTRIES = 500
+local MAX_OWNED_SHIPS = 100
+local MAX_REPUTATION_ENTRIES = 32
+local MAX_REPUTATION_VALUE = 100000
 local ALLOWED_BODY_STYLES = { STANDARD = true, SLIM = true, BROAD = true }
 local ALLOWED_COLOR_PRESETS = { AZURE = true, CRIMSON = true, AMBER = true, JADE = true, VIOLET = true, MONOCHROME = true }
 
 local function isFiniteNumber(value)
 	return typeof(value) == "number" and value == value and value > -math.huge and value < math.huge
+end
+
+local function countEntries(value, maximum)
+	local count = 0
+	for _ in pairs(value) do
+		count += 1
+		if count > maximum then
+			return false
+		end
+	end
+	return true
 end
 
 function ProfileSchema.CreateDefault()
@@ -47,7 +64,8 @@ function ProfileSchema.Validate(profile)
 		or not ALLOWED_COLOR_PRESETS[appearance.colorPreset] then
 		return false, "Invalid character appearance"
 	end
-	if identity.selectedFactionId ~= nil and typeof(identity.selectedFactionId) ~= "string" then
+	if identity.selectedFactionId ~= nil and (typeof(identity.selectedFactionId) ~= "string"
+		or not Factions[identity.selectedFactionId]) then
 		return false, "Invalid selected faction"
 	end
 
@@ -57,10 +75,20 @@ function ProfileSchema.Validate(profile)
 		or progression.level < 1 or progression.level > MAX_LEVEL
 		or not isFiniteNumber(progression.experience) or progression.experience < 0
 		or progression.experience > MAX_EXPERIENCE
-		or typeof(progression.factionId) ~= "string" or typeof(progression.rankId) ~= "string"
-		or (progression.careerId ~= nil and typeof(progression.careerId) ~= "string")
-		or typeof(progression.reputationByFaction) ~= "table" then
+		or typeof(progression.factionId) ~= "string"
+		or (progression.factionId ~= "UNAFFILIATED" and not Factions[progression.factionId])
+		or typeof(progression.rankId) ~= "string"
+		or (progression.careerId ~= nil and (typeof(progression.careerId) ~= "string" or not Careers[progression.careerId]))
+		or typeof(progression.reputationByFaction) ~= "table"
+		or not countEntries(progression.reputationByFaction, MAX_REPUTATION_ENTRIES) then
 		return false, "Invalid progression"
+	end
+
+	for factionId, reputation in pairs(progression.reputationByFaction) do
+		if typeof(factionId) ~= "string" or not Factions[factionId]
+			or not isFiniteNumber(reputation) or math.abs(reputation) > MAX_REPUTATION_VALUE then
+			return false, "Invalid faction reputation"
+		end
 	end
 
 	local economy = profile.economy
@@ -68,8 +96,9 @@ function ProfileSchema.Validate(profile)
 		or economy.credits < 0 or economy.credits > MAX_CREDITS then
 		return false, "Invalid economy"
 	end
-	if typeof(profile.inventory) ~= "table" or typeof(profile.ownedShips) ~= "table" then
-		return false, "Invalid inventory or ownedShips"
+	if typeof(profile.inventory) ~= "table" or not countEntries(profile.inventory, MAX_INVENTORY_ENTRIES)
+		or typeof(profile.ownedShips) ~= "table" or not countEntries(profile.ownedShips, MAX_OWNED_SHIPS) then
+		return false, "Invalid or oversized inventory/ownedShips"
 	end
 	if typeof(profile.settings) ~= "table" or typeof(profile.settings.musicEnabled) ~= "boolean" then
 		return false, "Invalid settings"

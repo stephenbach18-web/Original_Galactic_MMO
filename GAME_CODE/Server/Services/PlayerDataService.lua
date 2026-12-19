@@ -332,7 +332,6 @@ local function renewLease(player, state)
 	end
 	local key = profileKey(player.UserId)
 	local rejectionReason
-	local newExpiry = os.time() + LEASE_SECONDS
 	local ok, result = retry("RenewLease", function()
 		return store:UpdateAsync(key, function(current)
 			local profile, session = decodeStored(current)

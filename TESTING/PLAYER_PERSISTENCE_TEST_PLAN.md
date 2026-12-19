@@ -29,6 +29,7 @@
 5. Remove the temporary test Script from `ServerScriptService`; keep the source copy in ServerStorage.
 
 The runner checks:
+- Session lease acquisition eligibility, expiry, token ownership, and renewal.
 - Default profile schema validity.
 - Deep snapshot isolation and JSON encoding.
 - Rejection of cyclic tables, Instances, and NaN values.

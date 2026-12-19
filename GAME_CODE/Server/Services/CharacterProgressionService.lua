@@ -53,6 +53,7 @@ function CharacterProgressionService.CompleteCharacter(player, filteredName, fac
 	profile.progression.factionId = factionId
 	profile.progression.careerId = careerId
 	profile.progression.reputationByFaction[factionId] = profile.progression.reputationByFaction[factionId] or 0
+	PlayerDataService.MarkProfileDirty(player)
 	return true
 end
 
@@ -76,6 +77,7 @@ function CharacterProgressionService.GrantExperience(player, amount)
 		levelsGained += 1
 	end
 	if progression.level >= MAX_LEVEL then progression.experience = 0 end
+	PlayerDataService.MarkProfileDirty(player)
 	return true, { level = progression.level, experience = progression.experience, levelsGained = levelsGained }
 end
 

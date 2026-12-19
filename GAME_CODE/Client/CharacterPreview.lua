@@ -96,6 +96,8 @@ function CharacterPreview.Create(parent, position, size)
 		parts.torso.Color = resolved.color
 		parts.leftArm.Color = resolved.color
 		parts.rightArm.Color = resolved.color
+		parts.leftLeg.Color = resolved.color
+		parts.rightLeg.Color = resolved.color
 	end
 
 	function preview:Destroy()

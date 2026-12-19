@@ -55,3 +55,17 @@ Do not use this service for a public release until session locking, deep-copy sn
 - Test a version 1 profile migration and confirm its existing character name, level, currency, and faction data are retained while version 2 fields are added.
 
 **Important:** These checks are test instructions, not executed test results. No client RemoteEvents or character-creation UI have been added yet.
+
+
+## Character creator UI checks
+
+- Confirm the client LocalScript appears under `StarterPlayer/StarterPlayerScripts`.
+- Start a private test session and verify the creator waits for the server-created `ReplicatedStorage/Remotes/CharacterCreatorRequest` RemoteFunction.
+- Confirm the faction and career choices populate from server catalogs.
+- Try an invalid name, missing faction, unknown career, and invalid appearance key; verify the server rejects each.
+- Submit a valid name and choices. Confirm server-side TextService filtering runs and the profile is saved.
+- Rejoin and verify the selected name, faction, career, and appearance preset load into the profile.
+- Try invoking Create a second time; confirm the server rejects duplicate character creation.
+- Verify the UI does not allow a client to grant XP, edit currency, or submit an arbitrary profile table.
+
+**Appearance limitation:** The body-style and color-preset choices are persisted as profile data. They are not yet applied to the Roblox character's live Humanoid/avatar appearance.

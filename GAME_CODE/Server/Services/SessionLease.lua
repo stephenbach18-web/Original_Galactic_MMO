@@ -3,6 +3,10 @@
 
 local SessionLease = {}
 
+local function isFiniteNumber(value)
+	return typeof(value) == "number" and value == value and value > -math.huge and value < math.huge
+end
+
 function SessionLease.Create(token, serverJobId, serverSessionId, now, durationSeconds)
 	return {
 		token = token,
@@ -16,7 +20,7 @@ function SessionLease.CanAcquire(existingSession, now)
 	if existingSession == nil then
 		return true
 	end
-	if typeof(existingSession) ~= "table" or typeof(existingSession.leaseExpiresAt) ~= "number" then
+	if typeof(existingSession) ~= "table" or not isFiniteNumber(existingSession.leaseExpiresAt) then
 		return false
 	end
 	return existingSession.leaseExpiresAt <= now
@@ -26,7 +30,7 @@ function SessionLease.IsOwned(session, token, now)
 	return typeof(session) == "table"
 		and typeof(token) == "string"
 		and session.token == token
-		and typeof(session.leaseExpiresAt) == "number"
+		and isFiniteNumber(session.leaseExpiresAt)
 		and session.leaseExpiresAt > now
 end
 

@@ -1,8 +1,9 @@
 -- Original Galactic MMO
--- Place this Script in ServerScriptService after installing the module files.
--- PlayerDataService starts its PlayerAdded/Removing and autosave handlers when required.
+-- Server bootstrap for the development prototype.
 
 local ServerScriptService = game:GetService("ServerScriptService")
-local PlayerDataService = require(ServerScriptService:WaitForChild("Services"):WaitForChild("PlayerDataService"))
 
-print("[OGMM] Player data prototype initialized. Service:", PlayerDataService)
+local PlayerDataService = require(ServerScriptService:WaitForChild("Services"):WaitForChild("PlayerDataService"))
+local CharacterProgressionService = require(ServerScriptService:WaitForChild("Services"):WaitForChild("CharacterProgressionService"))
+
+print("[OGMM] Development services initialized.", PlayerDataService, CharacterProgressionService)

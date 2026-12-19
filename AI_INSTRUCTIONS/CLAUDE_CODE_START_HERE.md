@@ -11,7 +11,7 @@ You are being asked to work on the **Original Galactic MMO**, a new original-uni
 6. Do not create secrets, API keys, or credential files.
 
 ## Current assignment
-TASK-002 — Player Persistence Prototype Design. First return an implementation plan and identify missing prerequisites. Do not start coding or touching DataStores until the owner-approved dedicated test experience is verified and the plan is accepted.
+TASK-005 — Live Avatar Appearance and Character Preview. Read `HANDOFFS/TASK-005-LIVE-AVATAR-APPEARANCE-AND-PREVIEW.md` and the Task 004 handoff. Inspect the current branch, report the files you plan to change, then implement the task on `feature/player-persistence-prototype`. Do not modify the separate Star Wars project, do not build the starter hub in this task, and do not merge to the default branch.
 
 ## Engineering expectations
 - Server-authoritative profile operations.

@@ -228,9 +228,9 @@ function PlayerDataService.LoadProfile(player)
 	states[player] = state
 	log("info", "profile_loaded", player, "lease acquired")
 
-	if player.Parent ~= Players then
+	if player.Parent ~= Players or shuttingDown then
 		PlayerDataService.ReleaseProfile(player)
-		return false, "PLAYER_LEFT_DURING_LOAD"
+		return false, "PLAYER_LEFT_OR_SERVER_SHUTTING_DOWN_DURING_LOAD"
 	end
 	return true, profile
 end

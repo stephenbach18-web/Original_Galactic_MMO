@@ -110,7 +110,14 @@ function ProfileSchema.Migrate(profile)
 	if typeof(profile) ~= "table" then
 		return nil, "Cannot migrate non-table profile"
 	end
-	local version = tonumber(profile.schemaVersion) or 0
+	local rawVersion = profile.schemaVersion
+	local version = 0
+	if rawVersion ~= nil then
+		if not isFiniteNumber(rawVersion) or rawVersion % 1 ~= 0 or rawVersion < 0 then
+			return nil, "Invalid profile schema version"
+		end
+		version = rawVersion
+	end
 	if version > ProfileSchema.CURRENT_VERSION then
 		return nil, "Profile was created by a newer game version"
 	end

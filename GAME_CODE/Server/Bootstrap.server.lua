@@ -3,7 +3,9 @@
 
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local PlayerDataService = require(ServerScriptService:WaitForChild("Services"):WaitForChild("PlayerDataService"))
-local CharacterProgressionService = require(ServerScriptService:WaitForChild("Services"):WaitForChild("CharacterProgressionService"))
+local services = ServerScriptService:WaitForChild("Services")
+local PlayerDataService = require(services:WaitForChild("PlayerDataService"))
+local CharacterProgressionService = require(services:WaitForChild("CharacterProgressionService"))
+local CharacterCreatorService = require(services:WaitForChild("CharacterCreatorService"))
 
-print("[OGMM] Development services initialized.", PlayerDataService, CharacterProgressionService)
+print("[OGMM] Development services initialized.", PlayerDataService, CharacterProgressionService, CharacterCreatorService)

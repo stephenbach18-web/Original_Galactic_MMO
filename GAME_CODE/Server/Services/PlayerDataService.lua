@@ -9,7 +9,9 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local HttpService = game:GetService("HttpService")
 
 local ProfileSchema = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ProfileSchema"))
-local ProfileSnapshot = require(ServerScriptService:WaitForChild("Services"):WaitForChild("ProfileSnapshot"))
+local services = ServerScriptService:WaitForChild("Services")
+local ProfileSnapshot = require(services:WaitForChild("ProfileSnapshot"))
+local SessionLease = require(services:WaitForChild("SessionLease"))
 
 local STORE_NAME = "OGMM_PlayerProfiles_DEV_v1"
 local AUTOSAVE_INTERVAL_SECONDS = 120
@@ -117,19 +119,13 @@ local function migrateAndValidate(storedProfile)
 end
 
 local function makeSession()
-	return {
-		token = HttpService:GenerateGUID(false),
-		serverJobId = serverJobId,
-		serverSessionId = serverSessionId,
-		leaseExpiresAt = os.time() + LEASE_SECONDS,
-	}
-end
-
-local function ownsSession(session, token, now)
-	return typeof(session) == "table"
-		and session.token == token
-		and typeof(session.leaseExpiresAt) == "number"
-		and session.leaseExpiresAt > now
+	return SessionLease.Create(
+		HttpService:GenerateGUID(false),
+		serverJobId,
+		serverSessionId,
+		os.time(),
+		LEASE_SECONDS
+	)
 end
 
 local function getState(player)
@@ -171,12 +167,9 @@ function PlayerDataService.LoadProfile(player)
 			end
 
 			local now = os.time()
-			if existingSession and existingSession.token ~= tokenSession.token then
-				local expiry = tonumber(existingSession.leaseExpiresAt)
-				if not expiry or expiry > now then
-					rejectionReason = "PROFILE_LOCKED_BY_ANOTHER_SERVER"
-					return nil
-				end
+			if not SessionLease.CanAcquire(existingSession, now) then
+				rejectionReason = "PROFILE_LOCKED_BY_ANOTHER_SERVER"
+				return nil
 			end
 
 			local profile, profileError = migrateAndValidate(storedProfile)
@@ -201,7 +194,7 @@ function PlayerDataService.LoadProfile(player)
 		return false, rejectionReason
 	end
 	if typeof(storedResult) ~= "table" or storedResult._ogmmEnvelopeVersion ~= 1
-		or not ownsSession(storedResult.session, tokenSession.token, os.time()) then
+		or not SessionLease.IsOwned(storedResult.session, tokenSession.token, os.time()) then
 		return false, "SESSION_ACQUISITION_NOT_CONFIRMED"
 	end
 
@@ -251,7 +244,7 @@ local function saveSnapshot(player, state, snapshot, releaseAfterSave)
 	local ok, storedResult = retry(releaseAfterSave and "FinalSaveAndRelease" or "SaveProfile", function()
 		return store:UpdateAsync(key, function(current)
 			local storedProfile, session = decodeStored(current)
-			if not storedProfile or not ownsSession(session, state.token, os.time()) then
+			if not storedProfile or not SessionLease.IsOwned(session, state.token, os.time()) then
 				rejectionReason = "SESSION_OWNERSHIP_MISMATCH"
 				return nil
 			end
@@ -260,8 +253,11 @@ local function saveSnapshot(player, state, snapshot, releaseAfterSave)
 				return makeEnvelope(snapshot, nil)
 			end
 
-			local renewedSession = table.clone(session)
-			renewedSession.leaseExpiresAt = newExpiry
+			local renewedSession, renewError = SessionLease.Renew(session, state.token, os.time(), LEASE_SECONDS)
+			if not renewedSession then
+				rejectionReason = renewError
+				return nil
+			end
 			return makeEnvelope(snapshot, renewedSession)
 		end)
 	end)
@@ -273,7 +269,7 @@ local function saveSnapshot(player, state, snapshot, releaseAfterSave)
 		return false, rejectionReason
 	end
 	if not releaseAfterSave and (typeof(storedResult) ~= "table"
-		or not ownsSession(storedResult.session, state.token, os.time())) then
+		or not SessionLease.IsOwned(storedResult.session, state.token, os.time())) then
 		return false, "SAVE_OWNERSHIP_NOT_CONFIRMED"
 	end
 	return true, nil, releaseAfterSave and nil or newExpiry
@@ -340,18 +336,21 @@ local function renewLease(player, state)
 	local ok, result = retry("RenewLease", function()
 		return store:UpdateAsync(key, function(current)
 			local profile, session = decodeStored(current)
-			if not profile or not ownsSession(session, state.token, os.time()) then
+			if not profile or not SessionLease.IsOwned(session, state.token, os.time()) then
 				rejectionReason = "SESSION_OWNERSHIP_MISMATCH"
 				return nil
 			end
-			local renewed = table.clone(session)
-			renewed.leaseExpiresAt = newExpiry
+			local renewed, renewError = SessionLease.Renew(session, state.token, os.time(), LEASE_SECONDS)
+			if not renewed then
+				rejectionReason = renewError
+				return nil
+			end
 			return makeEnvelope(profile, renewed)
 		end)
 	end)
 
 	if ok and not rejectionReason and typeof(result) == "table"
-		and ownsSession(result.session, state.token, os.time()) then
+		and SessionLease.IsOwned(result.session, state.token, os.time()) then
 		state.leaseExpiresAt = result.session.leaseExpiresAt
 		return true
 	end

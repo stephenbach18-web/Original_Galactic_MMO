@@ -47,6 +47,12 @@ check("malformed session lease fails closed", function()
 	return SessionLease.CanAcquire({ token = "server-a" }, 100) == false
 end)
 
+
+check("non-finite lease expiry fails closed", function()
+	return SessionLease.CanAcquire({ leaseExpiresAt = math.huge }, 100) == false
+		and not SessionLease.IsOwned({ token = "server-a", leaseExpiresAt = math.huge }, "server-a", 100)
+end)
+
 check("only matching unexpired token owns lease", function()
 	local lease = SessionLease.Create("server-a", "job-a", "session-a", 100, 180)
 	return SessionLease.IsOwned(lease, "server-a", 200)

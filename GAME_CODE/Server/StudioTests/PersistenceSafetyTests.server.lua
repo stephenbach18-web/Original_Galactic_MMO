@@ -93,6 +93,15 @@ end)())
 expectRejected("Instance values are rejected", { unexpected = Instance.new("Folder") })
 expectRejected("NaN values are rejected", { credits = 0 / 0 })
 
+check("large primitive collections are bounded", function()
+	local values = {}
+	for index = 1, 20001 do
+		values[index] = index
+	end
+	local snapshot, err = ProfileSnapshot.Create({ values = values }, HttpService)
+	return snapshot == nil and err == "MAX_NODE_COUNT_EXCEEDED"
+end)
+
 check("unknown faction is rejected", function()
 	local profile = ProfileSchema.CreateDefault()
 	profile.progression.factionId = "UNKNOWN_FACTION"

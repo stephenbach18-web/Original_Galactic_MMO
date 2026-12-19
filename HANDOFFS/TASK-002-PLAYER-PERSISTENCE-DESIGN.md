@@ -5,8 +5,16 @@
 **Reviewer:** Codex  
 **Branch:** Create a new feature branch from the approved foundation branch
 
+## Confirmed development target
+- **Roblox experience:** Original Galactic MMO – Development
+- **Owner-provided Place ID:** `10790517149`
+- **Universe ID:** Not yet independently verified. Do not treat the Place ID as the Universe ID.
+- **Environment:** Dedicated development/test experience; never use the separate Star Wars project or production player data.
+
+The owner supplied the Place ID above. Before any DataStore implementation or Studio API testing, verify that this Place ID belongs to the intended development experience, resolve its Universe ID, and confirm the experience is published and Studio API access is configured for safe testing. If verification is unavailable, stop and ask the owner rather than guessing.
+
 ## Goal
-Design and implement a minimal, safe player profile load/save prototype in a dedicated Roblox test experience. Do not connect it to a public production game.
+Design and implement a minimal, safe player profile load/save prototype in the dedicated Roblox test experience. Do not connect it to a public production game.
 
 ## Read first
 - MASTER_BLUEPRINT/TECHNICAL_FOUNDATION.md

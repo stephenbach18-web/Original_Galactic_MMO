@@ -273,8 +273,6 @@ end
 local function saveSnapshot(player, state, snapshot, releaseAfterSave)
 	local key = profileKey(player.UserId)
 	local rejectionReason
-	local newExpiry = os.time() + LEASE_SECONDS
-
 	local ok, storedResult = retry(releaseAfterSave and "FinalSaveAndRelease" or "SaveProfile", function()
 		return store:UpdateAsync(key, function(current)
 			rejectionReason = nil
@@ -303,11 +301,19 @@ local function saveSnapshot(player, state, snapshot, releaseAfterSave)
 	if rejectionReason then
 		return false, rejectionReason
 	end
-	if not releaseAfterSave and (typeof(storedResult) ~= "table"
-		or not SessionLease.IsOwned(storedResult.session, state.token, os.time())) then
+	if typeof(storedResult) ~= "table" or storedResult._ogmmEnvelopeVersion ~= 1 then
+		return false, "SAVE_RESULT_NOT_CONFIRMED"
+	end
+	if releaseAfterSave then
+		if storedResult.session ~= nil then
+			return false, "LEASE_RELEASE_NOT_CONFIRMED"
+		end
+		return true, nil, nil
+	end
+	if not SessionLease.IsOwned(storedResult.session, state.token, os.time()) then
 		return false, "SAVE_OWNERSHIP_NOT_CONFIRMED"
 	end
-	return true, nil, releaseAfterSave and nil or newExpiry
+	return true, nil, storedResult.session.leaseExpiresAt
 end
 
 function PlayerDataService.SaveProfile(player)

@@ -16,6 +16,12 @@
       "Bootstrap": {
         "$path": "GAME_CODE/Server/Bootstrap.server.lua"
       }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$path": "GAME_CODE/Client"
+      }
     }
   }
 }

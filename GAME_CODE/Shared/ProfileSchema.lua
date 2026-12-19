@@ -1,31 +1,11 @@
 -- Original Galactic MMO
--- Shared profile defaults and validation helpers.
--- This module contains no DataStore calls and is safe to require from server code.
+-- Shared profile defaults, migration, and structural validation.
 
 local ProfileSchema = {}
-
-ProfileSchema.CURRENT_VERSION = 1
-
-ProfileSchema.DEFAULT_PROFILE = {
-	schemaVersion = ProfileSchema.CURRENT_VERSION,
-	identity = {
-		characterName = "New Explorer",
-	},
-	progression = {
-		level = 1,
-		experience = 0,
-		factionId = "UNAFFILIATED",
-		rankId = "RECRUIT",
-	},
-	economy = {
-		credits = 0,
-	},
-	inventory = {},
-	ownedShips = {},
-	settings = {
-		musicEnabled = true,
-	},
-}
+ProfileSchema.CURRENT_VERSION = 2
+local MAX_LEVEL = 100
+local MAX_EXPERIENCE = 1000000000
+local MAX_CREDITS = 1000000000000
 
 local function isFiniteNumber(value)
 	return typeof(value) == "number"
@@ -35,11 +15,19 @@ local function isFiniteNumber(value)
 end
 
 function ProfileSchema.CreateDefault()
-	-- Return a fresh table so players never share nested table references.
 	return {
-		schemaVersion = 1,
-		identity = { characterName = "New Explorer" },
-		progression = { level = 1, experience = 0, factionId = "UNAFFILIATED", rankId = "RECRUIT" },
+		schemaVersion = ProfileSchema.CURRENT_VERSION,
+		identity = {
+			characterName = "New Explorer",
+			-- selectedFactionId is intentionally absent until the player chooses.
+		},
+		progression = {
+			level = 1,
+			experience = 0,
+			factionId = "UNAFFILIATED",
+			rankId = "RECRUIT",
+			reputationByFaction = {},
+		},
 		economy = { credits = 0 },
 		inventory = {},
 		ownedShips = {},
@@ -51,20 +39,42 @@ function ProfileSchema.Validate(profile)
 	if typeof(profile) ~= "table" then
 		return false, "Profile is not a table"
 	end
-	if typeof(profile.schemaVersion) ~= "number" then
-		return false, "Missing schemaVersion"
+	if profile.schemaVersion ~= ProfileSchema.CURRENT_VERSION then
+		return false, "Unsupported profile schema version"
 	end
-	if typeof(profile.identity) ~= "table" or typeof(profile.identity.characterName) ~= "string" then
+
+	local identity = profile.identity
+	if typeof(identity) ~= "table"
+		or typeof(identity.characterName) ~= "string"
+		or #identity.characterName < 3
+		or #identity.characterName > 20 then
 		return false, "Invalid identity"
 	end
-	if typeof(profile.progression) ~= "table"
-		or not isFiniteNumber(profile.progression.level)
-		or not isFiniteNumber(profile.progression.experience)
-		or typeof(profile.progression.factionId) ~= "string"
-		or typeof(profile.progression.rankId) ~= "string" then
+	if identity.selectedFactionId ~= nil and typeof(identity.selectedFactionId) ~= "string" then
+		return false, "Invalid selected faction"
+	end
+
+	local progression = profile.progression
+	if typeof(progression) ~= "table"
+		or not isFiniteNumber(progression.level)
+		or progression.level % 1 ~= 0
+		or progression.level < 1
+		or progression.level > MAX_LEVEL
+		or not isFiniteNumber(progression.experience)
+		or progression.experience < 0
+		or progression.experience > MAX_EXPERIENCE
+		or typeof(progression.factionId) ~= "string"
+		or typeof(progression.rankId) ~= "string"
+		or (progression.careerId ~= nil and typeof(progression.careerId) ~= "string")
+		or typeof(progression.reputationByFaction) ~= "table" then
 		return false, "Invalid progression"
 	end
-	if typeof(profile.economy) ~= "table" or not isFiniteNumber(profile.economy.credits) or profile.economy.credits < 0 then
+
+	local economy = profile.economy
+	if typeof(economy) ~= "table"
+		or not isFiniteNumber(economy.credits)
+		or economy.credits < 0
+		or economy.credits > MAX_CREDITS then
 		return false, "Invalid economy"
 	end
 	if typeof(profile.inventory) ~= "table" or typeof(profile.ownedShips) ~= "table" then
@@ -73,6 +83,7 @@ function ProfileSchema.Validate(profile)
 	if typeof(profile.settings) ~= "table" or typeof(profile.settings.musicEnabled) ~= "boolean" then
 		return false, "Invalid settings"
 	end
+
 	return true
 end
 
@@ -86,17 +97,28 @@ function ProfileSchema.Migrate(profile)
 		return nil, "Profile was created by a newer game version"
 	end
 
-	-- Version 1 is the initial schema. Future migrations are added here,
-	-- one version at a time, without discarding unknown player data.
 	while version < ProfileSchema.CURRENT_VERSION do
 		if version == 0 then
 			profile.identity = profile.identity or { characterName = "New Explorer" }
-			profile.progression = profile.progression or { level = 1, experience = 0, factionId = "UNAFFILIATED", rankId = "RECRUIT" }
+			profile.progression = profile.progression or {
+				level = 1, experience = 0, factionId = "UNAFFILIATED", rankId = "RECRUIT",
+			}
 			profile.economy = profile.economy or { credits = 0 }
 			profile.inventory = profile.inventory or {}
 			profile.ownedShips = profile.ownedShips or {}
 			profile.settings = profile.settings or { musicEnabled = true }
 			version = 1
+			profile.schemaVersion = version
+		elseif version == 1 then
+			profile.identity = profile.identity or {}
+			profile.progression = profile.progression or {}
+			if profile.progression.factionId
+				and profile.progression.factionId ~= "UNAFFILIATED"
+				and profile.identity.selectedFactionId == nil then
+				profile.identity.selectedFactionId = profile.progression.factionId
+			end
+			profile.progression.reputationByFaction = profile.progression.reputationByFaction or {}
+			version = 2
 			profile.schemaVersion = version
 		else
 			return nil, "No migration path for schema version " .. tostring(version)

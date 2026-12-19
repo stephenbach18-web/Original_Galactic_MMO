@@ -71,7 +71,7 @@ Lease seeding and ownership-loss tests require a disposable test harness or cont
 
 - No automated test runner or Roblox Studio test has been executed in this environment.
 - Cross-server lease behavior still requires live DataStore contention and fault-injection testing in a disposable development experience.
-- Profile mutation is currently performed by trusted server services through direct table references. The save service takes immutable snapshots, but a future revisioned mutation API is recommended for stronger dirty-state tracking and auditing.
+- Profile mutation is currently performed by trusted server services through direct table references. Each mutation must call `PlayerDataService.MarkProfileDirty(player)`; the current character and XP operations do this. Future services must follow the same rule. A centralized mutation API remains a future improvement for stronger auditability.
 - Roblox server clock skew and long DataStore outages require operational testing; leases are deliberately conservative.
 - The character appearance live-avatar implementation from Task 005 has not yet been imported into this branch. Appearance presets currently remain profile/UI data only.
 - The development DataStore name is not a production storage strategy.

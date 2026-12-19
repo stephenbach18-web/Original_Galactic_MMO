@@ -40,3 +40,18 @@
 ## Release gate
 
 Do not use this service for a public release until session locking, deep-copy snapshots, bounded schema validation, save/release coordination, failure recovery, automated tests, and independent code review are complete.
+
+
+## Character, faction, and career foundation checks
+
+- Confirm `ReplicatedStorage/Shared/FactionCatalog` and `CareerCatalog` load without errors.
+- Confirm `ServerScriptService/Services/CharacterProgressionService` is present and required by Bootstrap.
+- Verify a new profile has no selected faction or career and begins at level 1 with zero XP.
+- In a server-only test harness, select each valid faction once; confirm a second selection is rejected.
+- Try an unknown faction ID; confirm it is rejected without changing the profile.
+- Select one valid career; confirm a second career selection is rejected.
+- Grant a valid server-issued XP amount and confirm level thresholds are applied.
+- Try zero, negative, fractional, non-number, and over-limit XP grants; confirm all are rejected.
+- Test a version 1 profile migration and confirm its existing character name, level, currency, and faction data are retained while version 2 fields are added.
+
+**Important:** These checks are test instructions, not executed test results. No client RemoteEvents or character-creation UI have been added yet.

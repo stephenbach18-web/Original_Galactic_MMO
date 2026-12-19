@@ -167,7 +167,7 @@ function PlayerDataService.LoadProfile(player)
 			local storedProfile, existingSession = decodeStored(current)
 			if current ~= nil and not storedProfile then
 				rejectionReason = existingSession or "CORRUPT_STORED_PROFILE"
-				return current
+				return nil
 			end
 
 			local now = os.time()
@@ -175,14 +175,14 @@ function PlayerDataService.LoadProfile(player)
 				local expiry = tonumber(existingSession.leaseExpiresAt)
 				if not expiry or expiry > now then
 					rejectionReason = "PROFILE_LOCKED_BY_ANOTHER_SERVER"
-					return current
+					return nil
 				end
 			end
 
 			local profile, profileError = migrateAndValidate(storedProfile)
 			if not profile then
 				rejectionReason = profileError
-				return current
+				return nil
 			end
 
 			local newSession = table.clone(tokenSession)
@@ -253,7 +253,7 @@ local function saveSnapshot(player, state, snapshot, releaseAfterSave)
 			local storedProfile, session = decodeStored(current)
 			if not storedProfile or not ownsSession(session, state.token, os.time()) then
 				rejectionReason = "SESSION_OWNERSHIP_MISMATCH"
-				return current
+				return nil
 			end
 
 			if releaseAfterSave then
@@ -342,7 +342,7 @@ local function renewLease(player, state)
 			local profile, session = decodeStored(current)
 			if not profile or not ownsSession(session, state.token, os.time()) then
 				rejectionReason = "SESSION_OWNERSHIP_MISMATCH"
-				return current
+				return nil
 			end
 			local renewed = table.clone(session)
 			renewed.leaseExpiresAt = newExpiry

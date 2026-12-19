@@ -128,6 +128,22 @@ local function makeSession()
 	)
 end
 
+local function clearAcquiredLease(userId, token)
+	local key = profileKey(userId)
+	local ok, err = retry("ClearAbandonedLease", function()
+		return store:UpdateAsync(key, function(current)
+			local profile, session = decodeStored(current)
+			if not profile or not SessionLease.IsOwned(session, token, os.time()) then
+				return nil
+			end
+			return makeEnvelope(profile, nil)
+		end)
+	end)
+	if not ok then
+		warn("[PlayerDataService] Could not clear abandoned lease for " .. tostring(userId) .. ": " .. tostring(err))
+	end
+end
+
 local function getState(player)
 	local state = states[player]
 	if not state or state.lifecycle ~= "Active" or state.ownershipLost then
@@ -216,6 +232,7 @@ function PlayerDataService.LoadProfile(player)
 	local profile, profileError = migrateAndValidate(storedResult.profile)
 	if not profile then
 		log("error", "loaded_profile_invalid", player, profileError)
+		task.spawn(clearAcquiredLease, player.UserId, tokenSession.token)
 		return false, profileError
 	end
 
@@ -498,7 +515,11 @@ end)
 game:BindToClose(function()
 	shuttingDown = true
 	local pending = 0
+	local playersToRelease = {}
 	for player in pairs(states) do
+		table.insert(playersToRelease, player)
+	end
+	for _, player in ipairs(playersToRelease) do
 		pending += 1
 		task.spawn(function()
 			PlayerDataService.ReleaseProfile(player)
